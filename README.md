@@ -43,8 +43,9 @@ Displej zobrazuje najednou:
 
 - Na Uno R4 WiFi jsou A4 a A5 stejné piny jako SDA a SCL, takže obě zařízení sdílejí jednu sběrnici I2C.
 - Adresy na sběrnici: OLED `0x3C`, BME280 `0x76` (po přepájení jumperu `0x77`).
+- Arduino je napájeno ze zdroje 9 V přes konektor. Regulátor na desce se zahřívá a může zkreslit teplotu, a proto senzor musíme dát dál od Arduina.
 - ! BME280 se **nesmí** připojit na 5 V.
-- Arduino je napájeno ze zdroje 9 V přes konektor. Regulátor na desce se zahřívá a může zkreslit teplotu, proto má být senzor dál od desky.
+- ! Meteostanice bude ukazovat jen orientační hodnoty s přesností cca +-3%
 
 ### Blokové schéma
 

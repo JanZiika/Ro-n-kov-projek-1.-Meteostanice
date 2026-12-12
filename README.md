@@ -26,7 +26,7 @@ Displej zobrazuje najednou:
 | LaskaKit BME280 | teplota, vlhkost, tlak, I2C, napájení 3,3 V |
 | OLED 0,96″ 128×64 | řadič SSD1306, I2C |
 | Síťový zdroj 230 V → 9 V | kulatý konektor 5,5/2,1 mm, plus uprostřed |
-| Nepájivé pole, vodiče DuPont | |
+
 
 ## Zapojení
 
@@ -43,7 +43,7 @@ Displej zobrazuje najednou:
 
 - Na Uno R4 WiFi jsou A4 a A5 stejné piny jako SDA a SCL, takže obě zařízení sdílejí jednu sběrnici I2C.
 - Adresy na sběrnici: OLED `0x3C`, BME280 `0x76` (po přepájení jumperu `0x77`).
-- ⚠️ BME280 se **nesmí** připojit na 5 V.
+- ! BME280 se **nesmí** připojit na 5 V.
 - Arduino je napájeno ze zdroje 9 V přes konektor. Regulátor na desce se zahřívá a může zkreslit teplotu, proto má být senzor dál od desky.
 
 ### Blokové schéma
@@ -60,14 +60,14 @@ Zdroj 230 V -> 9 V --> [ Arduino Uno R4 WiFi ] --3V3,GND,SDA,SCL--> [ BME280 ]
 - **Rosný bod (Magnus):** `g = ln(RH/100) + 17,62·T / (243,12 + T)`, `Td = 243,12·g / (17,62 - g)`
 - **Trend teploty:** rozdíl teploty teď a před hodinou. Pod ±0,5 °C se bere jako stabilní.
 
-## Simulátor
+## Schéma zapojení
 
-Minihra `index.html` je interaktivní simulátor zapojení. Hráč přetahuje vodiče mezi piny a hra kontroluje správnost, měří čas a chyby. Po správném zapojení se na simulovaném displeji zobrazí všechny údaje. Spustíš ji otevřením `index.html` v prohlížeči.
+
 
 ## Struktura repozitáře
 
 ```text
-index.html     simulátor zapojení (minihra)
+
 README.md      popis projektu
 src/           program pro Arduino (doplnit)
 docs/          fotky, schémata, dokumentace (doplnit)
@@ -76,7 +76,7 @@ docs/          fotky, schémata, dokumentace (doplnit)
 ## Plán
 
 - [ ] **1. pololetí (do 18. 12. 2026):** prototyp na nepájivém poli, čtení BME280 přes I2C, výpis na OLED, trend teploty, dokumentace
-- [ ] **2. pololetí (do 14. 5. 2027):** Wi-Fi a webové rozhraní s grafy, krabička s oddělením senzoru od tepla desky, bateriové napájení s měřením spotřeby, vysvětlující video
+- [ ] **2. pololetí (do 14. 5. 2027):** Možnost vylepšení projektu z 1. pololezí: Wi-Fi a webové rozhraní s grafy, krabička s oddělením senzoru od tepla desky, bateriové napájení s měřením spotřeby...
 
 ## Použité knihovny
 

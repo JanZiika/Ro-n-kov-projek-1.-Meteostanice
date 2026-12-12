@@ -1,9 +1,9 @@
 # Kompaktní stolní meteostanice s Arduino Uno R4 WiFi
 
-Ročníkový projekt (doplň název předmětu), školní rok 2026/2027.
-Autor: **(doplň jméno)**
+Ročníkový projekt (MPS), školní rok 2026/2027 - 1. pololetí.
+Autor: **(Jan Zíka)**
 
-▶️ **Simulátor zapojení (minihra):** https://TVOJE-JMENO.github.io/NAZEV-REPOZITARE/
+
 
 ---
 

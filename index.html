@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meteostanice – minihra se zapojením</title>
+<meta name="claude:search" content="Minihra a simulátor zapojení domácí meteostanice. Hráč přetahuje vodiče mezi Arduino UNO R4 WiFi, senzorem BME280 a OLED displejem, měří se čas a chyby. Po správném zapojení OLED ukáže teplotu, vlhkost, tlak, rosný bod, min/max a zda se otepluje nebo ochlazuje. Podobné Wokwi nebo Tinkercad.">
+<style>
+:root{--bg1:#eef2f8;--bg2:#d9e3f2;--card:rgba(255,255,255,.78);--tx:#14202e;--mut:#5a6b80;--bd:rgba(20,32,46,.12);--acc:#2f7bff;--ok:#12a150;--bad:#e5484d;--chip:rgba(20,32,46,.06);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg1:#0a1020;--bg2:#15213d;--card:rgba(26,36,62,.72);--tx:#e8eefc;--mut:#8fa0be;--bd:rgba(255,255,255,.1);--acc:#5b9bff;--ok:#3ddc84;--bad:#ff6b70;--chip:rgba(255,255,255,.07)}}
+:root[data-theme="dark"]{--bg1:#0a1020;--bg2:#15213d;--card:rgba(26,36,62,.72);--tx:#e8eefc;--mut:#8fa0be;--bd:rgba(255,255,255,.1);--acc:#5b9bff;--ok:#3ddc84;--bad:#ff6b70;--chip:rgba(255,255,255,.07)}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100vh;background:linear-gradient(160deg,var(--bg1),var(--bg2)) fixed;color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px}
+.wrap{max-width:1120px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:24px;margin:0;letter-spacing:-.3px}header p{margin:2px 0 0;color:var(--mut)}
+.stats{display:flex;gap:8px;flex-wrap:wrap}
+.pill{background:var(--card);border:1px solid var(--bd);border-radius:999px;padding:5px 12px;font-variant-numeric:tabular-nums;backdrop-filter:blur(8px)}
+.g{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px}
+@media(max-width:860px){.g{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px;backdrop-filter:blur(10px);box-shadow:0 8px 30px rgba(0,0,0,.12)}
+.card h2{font-size:13px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}
+.chips{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:10px}
+@media(max-width:560px){.chips{grid-template-columns:repeat(2,1fr)}}
+.chip{background:var(--chip);border:1px solid var(--bd);border-radius:10px;padding:8px 10px;font-size:13px;transition:.3s}
+.chip.on{border-color:var(--ok);color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}
+.chip b{display:block;font-size:11px;color:var(--mut);font-weight:500}.chip.on b{color:inherit;opacity:.8}
+svg{width:100%;height:auto;display:block;touch-action:none;user-select:none}
+svg text{font:11px system-ui,sans-serif;pointer-events:none}
+.pin{cursor:pointer}.pin .vis{fill:#e8b923;stroke:#5c4300;stroke-width:2}.pin:hover .vis,.pin.sel .vis{fill:#fff}
+.pin .ring{fill:none;stroke:var(--acc);stroke-width:2.5;opacity:0}
+.pin.targ .ring,.pin.hint .ring{opacity:1;animation:pr 1s ease-in-out infinite}
+@keyframes pr{50%{transform:scale(1.25);opacity:.4}}.pin .ring{transform-box:fill-box;transform-origin:center}
+.wire{fill:none;stroke-width:5;stroke-linecap:round;filter:drop-shadow(0 0 3px currentColor)}
+.hit{fill:none;stroke:transparent;stroke-width:16;cursor:pointer}
+.pulse{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-dasharray:1 16;animation:fl .7s linear infinite;pointer-events:none}
+@keyframes fl{to{stroke-dashoffset:-17}}
+#bme.burn{animation:sh .5s;filter:drop-shadow(0 0 12px #ff3b3b)}
+@keyframes sh{20%{transform:translate(-6px,0)}40%{transform:translate(6px,0)}60%{transform:translate(-4px,0)}80%{transform:translate(4px,0)}}
+.msg{min-height:22px;margin:8px 2px 0;color:var(--mut);font-size:14px}.msg.bad{color:var(--bad)}
+.win{margin-top:8px;padding:10px 12px;border-radius:12px;border:1px solid var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok);font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button{font:inherit;font-size:13px;padding:7px 12px;border:1px solid var(--bd);background:var(--chip);color:var(--tx);border-radius:10px;cursor:pointer;transition:.15s}
+button:hover{border-color:var(--acc);transform:translateY(-1px)}
+label{display:block;margin:10px 0 2px;font-size:13px}label span{float:right;color:var(--mut);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--acc)}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--bad);color:#fff;padding:10px 16px;border-radius:12px;opacity:0;transition:.3s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div><h1>🌦️ Postav si meteostanici</h1><p>Přetáhni vodič od pinu zařízení k pinu Arduina (nebo klikni na oba). Klik na vodič ho odpojí.</p></div>
+<div class="stats"><div class="pill">⏱ <span id="tm">0:00</span></div><div class="pill">⚠️ Chyby: <span id="er">0</span></div><div class="pill" id="st">☆☆☆</div></div>
+</header>
+<div class="g">
+<div class="card">
+<div class="chips" id="chips"></div>
+<svg id="sv" viewBox="-135 0 875 345" role="img" aria-label="Schéma zapojení Arduina, senzoru BME280 a OLED displeje">
+<defs><linearGradient id="can" x1="0" x2="1"><stop offset="0" stop-color="#e6e9ee"/><stop offset="1" stop-color="#9aa3b0"/></linearGradient></defs>
+<rect x="10" y="15" width="240" height="315" rx="14" fill="#0b7c80" stroke="#075659" stroke-width="3"/>
+<rect x="0" y="55" width="42" height="72" rx="4" fill="#aeb6c1" stroke="#6c7480" stroke-width="2"/>
+<rect x="234" y="80" width="32" height="232" rx="4" fill="#1b1f27"/>
+<rect x="60" y="200" width="70" height="70" rx="4" fill="#20242c"/><text x="95" y="239" text-anchor="middle" fill="#fff" style="font-size:10px">RA4M1</text>
+<rect x="60" y="60" width="90" height="56" rx="4" fill="#20242c"/><text x="105" y="92" text-anchor="middle" fill="#fff" style="font-size:10px">ESP32-S3</text>
+<text x="30" y="150" fill="#fff" style="font-size:15px;font-weight:700">ARDUINO</text><text x="30" y="167" fill="#bfe9ea">UNO R4 WiFi</text>
+<path d="M-52,262 C-20,262 -20,266 2,266" fill="none" stroke="#222" stroke-width="5" stroke-linecap="round"/><rect x="0" y="244" width="30" height="44" rx="4" fill="#2d323b" stroke="#111" stroke-width="2"/><text x="15" y="300" text-anchor="middle" fill="#fff" style="font-size:9px">DC</text>
+<g id="pw" style="cursor:pointer"><rect x="-130" y="212" width="80" height="100" rx="10" fill="#e9edf3" stroke="#9aa5b4" stroke-width="3"/><text x="-90" y="238" text-anchor="middle" fill="#222" style="font-weight:700;font-size:13px">230 V</text><text x="-90" y="256" text-anchor="middle" fill="#222" style="font-weight:700;font-size:13px">→ 9 V</text><text x="-90" y="276" text-anchor="middle" fill="#555" style="font-size:10px">klikni = zapojit</text><circle id="led" cx="-90" cy="296" r="6" fill="#ff5d5d"/></g>
+<g id="bme"><rect x="440" y="28" width="290" height="125" rx="12" fill="#5b3a8c" stroke="#3a2360" stroke-width="3"/>
+<text x="466" y="48" fill="#fff" style="font-weight:700">LaskaKit BME280</text>
+<rect x="590" y="62" width="120" height="76" rx="8" fill="url(#can)"/><circle cx="700" cy="72" r="3" fill="#555"/>
+<text x="650" y="104" text-anchor="middle" fill="#333" style="font-weight:700">BME280</text><text x="650" y="119" text-anchor="middle" fill="#555" style="font-size:9px">T · RH · hPa</text></g>
+<rect x="440" y="175" width="290" height="150" rx="12" fill="#1c3552" stroke="#10243a" stroke-width="3"/>
+<text x="466" y="318" fill="#cfe4ff" style="font-size:10px">OLED 0,96″ · 128×64 · SSD1306</text>
+<rect x="494" y="192" width="217" height="114" rx="6" fill="#0a0a0a"/>
+<foreignObject x="500" y="198" width="205" height="102.5"><canvas id="cv" width="256" height="128" style="width:100%;height:100%;display:block;image-rendering:pixelated;pointer-events:none"></canvas></foreignObject>
+<g id="wires"></g><path id="tmp" class="wire" style="display:none;color:#fff;stroke:#fff;opacity:.6"/><g id="pins"></g>
+</svg>
+<div class="msg" id="msg"></div><div class="win" id="win" hidden></div>
+<div class="row"><button id="hint">💡 Nápověda</button><button id="auto">🪄 Ukázat řešení</button><button id="clr">↺ Nová hra</button></div>
+</div>
+<div class="card">
+<h2>Počasí venku</h2>
+<div class="row" style="margin:0 0 4px"><button data-p="21.5,21.3,48,985">Klidný den</button><button data-p="31,29.2,38,982">Letní odpoledne</button><button data-p="-4.5,-6.5,85,993">Zimní ráno</button><button data-p="16.5,22.8,92,970">Bouřka</button></div>
+<label>Teplota teď <span id="vt"></span></label><input id="t" type="range" min="-25" max="40" step="0.1" value="21.5">
+<label>Teplota před hodinou <span id="vg"></span></label><input id="ago" type="range" min="-25" max="40" step="0.1" value="21.3">
+<label>Vlhkost <span id="vh"></span></label><input id="h" type="range" min="5" max="100" step="1" value="48">
+<label>Tlak na stanici <span id="vp"></span></label><input id="p" type="range" min="900" max="1050" step="0.5" value="985">
+<label>Nadmořská výška <span id="va"></span></label><input id="a" type="range" min="0" max="1500" step="10" value="250">
+<p style="color:var(--mut);font-size:13px;margin:14px 0 0">Displej ukazuje vše najednou: teplotu, trend za poslední hodinu, vlhkost, rosný bod, tlak, tlak přepočtený na hladinu moře a minima s maximy od spuštění. Hodnoty drobně kolísají jako u skutečného senzoru.</p>
+</div>
+</div>
+</div>
+<div id="toast"></div>
+<script>
+const NS="http://www.w3.org/2000/svg",$=id=>document.getElementById(id);
+const AP={'3V3':[250,95],'5V':[250,120],'GND':[250,145],'SDA':[250,170],'SCL':[250,195],'A4':[250,220],'A5':[250,245],'D13':[250,270],'A0':[250,295]};
+const DP={'B.VCC':[452,62],'B.GND':[452,82],'B.SCL':[452,102],'B.SDA':[452,122],'O.GND':[452,215],'O.VCC':[452,239],'O.SCL':[452,263],'O.SDA':[452,287]};
+const EXP={'B.VCC':['3V3'],'B.GND':['GND'],'B.SCL':['SCL','A5'],'B.SDA':['SDA','A4'],'O.VCC':['5V','3V3'],'O.GND':['GND'],'O.SCL':['A5','SCL'],'O.SDA':['A4','SDA']};
+const isSDA=x=>x=='SDA'||x=='A4',isSCL=x=>x=='SCL'||x=='A5';
+const ORDER=['B.VCC','B.GND','B.SDA','B.SCL','O.VCC','O.GND','O.SDA','O.SCL'];
+const COL={VCC:'#ff5d5d',GND:'#aab4c3',SDA:'#4da3ff',SCL:'#ffd54a'};
+const CH=[['pw','Arduino','Zdroj 9 V'],['bp','Senzor','Napájení'],['bd','Senzor','Data I2C'],['op','Displej','Napájení'],['od','Displej','Data I2C']];
+let powered=false,W={},sel=null,drag=null,mistakes=0,t0=null,t1=null,finished=false,assisted=false,bootAt=null,mm=null,hintOn=false,S={};
+const nz={t:0,h:0,p:0};
+const f=(x,n=1)=>x.toFixed(n).replace('.',',');
+function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e}
+function txt(s,x,y,anc,p){const e=el('text',{x,y,'text-anchor':anc,fill:'#fff'},p);e.textContent=s;e.style.fontWeight='600';return e}
+const svg=$('sv'),wl=$('wires'),pl=$('pins'),tmp=$('tmp'),PG={};
+function mk(n,p,side){
+ const g=el('g',{class:'pin'},pl);g.dataset.n=n;g.dataset.side=side;
+ el('circle',{class:'ring',cx:p[0],cy:p[1],r:13},g);el('circle',{class:'vis',cx:p[0],cy:p[1],r:7},g);
+ side=='a'?txt(n,p[0]-18,p[1]+4,'end',g):txt(n.slice(2),p[0]+14,p[1]+4,'start',g);
+ el('circle',{cx:p[0],cy:p[1],r:17,fill:'transparent'},g);
+ g.addEventListener('pointerdown',e=>down(e,n,side));PG[n]=g}
+for(const n in AP)mk(n,AP[n],'a');for(const n in DP)mk(n,DP[n],'d');
+const pos=n=>AP[n]||DP[n];
+function pt(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())}
+function down(e,n,side){
+ e.preventDefault();
+ if(sel&&sel.side!=side){const d=side=='d'?n:sel.n,a=side=='d'?sel.n:n;sel=null;connect(d,a);return}
+ sel={n,side};drag={n,side};try{svg.setPointerCapture(e.pointerId)}catch(_){}
+ move(e);refresh()}
+function move(e){if(!drag)return;const a=pos(drag.n),p=pt(e);tmp.setAttribute('d',`M${a[0]},${a[1]} L${p.x},${p.y}`);tmp.style.display='block'}
+svg.addEventListener('pointermove',move);
+svg.addEventListener('pointerup',e=>{
+ if(!drag)return;const st=drag;drag=null;tmp.style.display='none';
+ const t=document.elementFromPoint(e.clientX,e.clientY),g=t&&t.closest?t.closest('.pin'):null;
+ if(g&&g.dataset.n!=st.n&&g.dataset.side!=st.side){const d=st.side=='d'?st.n:g.dataset.n,a=st.side=='d'?g.dataset.n:st.n;sel=null;connect(d,a)}
+ else if(!(g&&g.dataset.n==st.n))sel=null;
+ refresh()});
+svg.addEventListener('pointerdown',e=>{if(!e.target.closest('.pin')&&!e.target.closest('.hit')){sel=null;refresh()}});
+function connect(d,a){
+ if(!t0)t0=Date.now();
+ W[d]=a;
+ if(d=='B.VCC'&&a=='5V'){delete W[d];mistakes++;const b=$('bme');b.classList.remove('burn');void b.getBoundingClientRect();b.classList.add('burn');toast('💥 BME280 snese jen 3,3 V! Vodič jsem odpojil.')}
+ else if(!EXP[d].includes(a))mistakes++;
+ update()}
+function toast(s){const t=$('toast');t.textContent=s;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2800)}
+function calc(){
+ const B=k=>W['B.'+k],O=k=>W['O.'+k];
+ const bp=B('VCC')=='3V3'&&B('GND')=='GND',bd=isSDA(B('SDA'))&&isSCL(B('SCL'));
+ const op=(O('VCC')=='3V3'||O('VCC')=='5V')&&O('GND')=='GND',od=isSDA(O('SDA'))&&isSCL(O('SCL'));
+ return{pw:powered,bp,bd,op,od,bme:bp&&bd,oled:op&&od,swap:isSCL(B('SDA'))||isSDA(B('SCL'))||isSCL(O('SDA'))||isSDA(O('SCL'))}}
+function nextHint(){return ORDER.find(k=>!EXP[k].includes(W[k]))}
+function refresh(){
+ const h=hintOn?nextHint():null;
+ for(const n in PG){const g=PG[n],side=g.dataset.side;
+  g.classList.toggle('sel',!!sel&&sel.n==n);
+  g.classList.toggle('targ',!!sel&&sel.side!=side);
+  g.classList.toggle('hint',!!h&&(n==h||n==EXP[h][0]))}}
+function update(){
+ S=calc();$('led').setAttribute('fill',powered?'#3ddc84':'#ff5d5d');
+ wl.innerHTML='';
+ for(const k in W){const a=AP[W[k]],d=DP[k],s=k.slice(2);
+  const dd=`M${a[0]},${a[1]} C${a[0]+95},${a[1]} ${d[0]-95},${d[1]} ${d[0]},${d[1]}`;
+  const p=el('path',{d:dd,class:'wire',stroke:COL[s],style:'color:'+COL[s]},wl);
+  if(powered&&(s=='SDA'||s=='SCL')&&EXP[k].includes(W[k])&&((k[0]=='B'&&S.bd)||(k[0]=='O'&&S.od)))el('path',{d:dd,class:'pulse'},wl);
+  const hit=el('path',{d:dd,class:'hit'},wl);
+  hit.addEventListener('pointerdown',e=>{e.stopPropagation();delete W[k];update()})}
+ $('chips').innerHTML=CH.map(c=>`<div class="chip ${S[c[0]]?'on':''}"><b>${c[1]}</b>${S[c[0]]?'✓ ':''}${c[2]}</div>`).join('');
+ const all=S.pw&&S.bp&&S.bd&&S.op&&S.od;
+ if(all&&!finished){finished=true;t1=Date.now()}
+ if(S.oled&&powered&&!bootAt){bootAt=Date.now();mm=null}if(!S.oled||!powered)bootAt=null;
+ const m=$('msg');m.className='msg';
+ if(S.swap){m.textContent='SDA a SCL jsou prohozené. I2C takhle nefunguje.';m.classList.add('bad')}
+ else if(!powered)m.textContent='Nejdřív zapoj síťový zdroj 9 V do Arduina (klikni na zdroj vlevo).';
+ else if(all)m.textContent='Stanice běží z 9 V zdroje. Pohraj si s počasím vpravo.';
+ else if(!Object.keys(W).length)m.textContent='Začni třeba napájením: 3V3 a GND senzoru.';
+ else m.textContent='Pokračuj. Zbývá propojit: '+CH.filter(c=>!S[c[0]]).map(c=>c[1].toLowerCase()+' – '+c[2].toLowerCase()).join(', ')+'.';
+ const w=$('win');w.hidden=!all;
+ if(all)w.textContent=assisted?'✅ Hotovo s nápovědou. Zkus novou hru bez ní!':`🏆 Hotovo za ${fmt(t1-t0)} a s ${mistakes} chybami!`;
+ hud();refresh()}
+const fmt=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function hud(){
+ $('tm').textContent=t0?fmt((finished?t1:Date.now())-t0):'0:00';$('er').textContent=mistakes;
+ const n=assisted?0:mistakes==0?3:mistakes<=2?2:1;
+ $('st').textContent=finished?'★'.repeat(n)+'☆'.repeat(3-n):'☆☆☆'}
+setInterval(hud,250);
+// --- OLED ---
+const cx=$('cv').getContext('2d'),FG='#c8ecff',MF='ui-monospace,Menlo,Consolas,monospace';
+function T(s,x,y,sz,wt,al){cx.font=`${wt||'normal'} ${sz}px ${MF}`;cx.textAlign=al||'left';cx.fillText(s,x,y)}
+function env(){return{t:+$('t').value,ago:+$('ago').value,h:+$('h').value,p:+$('p').value,a:+$('a').value}}
+function screen(){
+ cx.fillStyle='#000';cx.fillRect(0,0,256,128);
+ if(!S.oled||!powered)return;
+ cx.fillStyle=FG;cx.textBaseline='top';
+ const age=Date.now()-bootAt;
+ if(age<1500){T('METEOSTANICE',128,34,17,'bold','center');T('Arduino UNO R4 WiFi',128,58,10,'normal','center');
+  cx.strokeStyle=FG;cx.strokeRect(48,84,160,10);cx.fillRect(50,86,156*Math.min(1,age/1500),6);return}
+ if(!S.bme){T('BME280',128,26,16,'bold','center');T('nenalezen!',128,48,16,'bold','center');T('Zkontroluj I2C (0x76)',128,84,10,'normal','center');return}
+ const e=env(),t=e.t+nz.t,h=Math.min(100,Math.max(0,e.h+nz.h)),p=e.p+nz.p;
+ const p0=p/Math.pow(1-e.a/44330,5.255),g=Math.log(h/100)+17.62*t/(243.12+t),dp=243.12*g/(17.62-g);
+ if(!mm)mm={tl:t,th:t};mm.tl=Math.min(mm.tl,t);mm.th=Math.max(mm.th,t);
+ const d=t-e.ago,up=d>=0.5,dn=d<=-0.5;
+ T(f(t),6,2,34,'bold');const w=cx.measureText(f(t)).width;T('°C',10+w,6,15,'bold');
+ const ax=224;cx.beginPath();
+ if(up){cx.moveTo(ax,2);cx.lineTo(ax-11,16);cx.lineTo(ax+11,16)}else if(dn){cx.moveTo(ax,16);cx.lineTo(ax-11,2);cx.lineTo(ax+11,2)}else{cx.rect(ax-11,7,22,5)}
+ cx.fill();T((d>0?'+':'')+f(d)+'C/h',ax,22,11,'normal','center');
+ cx.fillRect(6,40,244,1);
+ T(up?'OTEPLUJE SE':dn?'OCHLAZUJE SE':'TEPLOTA STABILNI',6,45,13,'bold');
+ T('Vlh '+f(h,0)+' %',6,64,12);T('Rosny bod '+f(dp)+'C',104,64,12);
+ T('Tlak '+f(p,0)+' hPa',6,81,12);T('More '+f(p0,0)+' hPa',130,81,12);
+ T('Min '+f(mm.tl)+'C',6,98,12);T('Max '+f(mm.th)+'C',130,98,12);
+ T('I2C OK  0x3C 0x76',6,115,10);}
+setInterval(()=>{nz.t=(Math.random()-.5)*.2;nz.h=(Math.random()-.5);nz.p=(Math.random()-.5)*.3},1000);
+setInterval(screen,100);
+// --- ovládání ---
+function lbl(){const e=env();$('vt').textContent=f(e.t)+' °C';$('vg').textContent=f(e.ago)+' °C';$('vh').textContent=f(e.h,0)+' %';$('vp').textContent=f(e.p)+' hPa';$('va').textContent=f(e.a,0)+' m'}
+['t','ago','h','p','a'].forEach(i=>$(i).oninput=lbl);lbl();
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const v=b.dataset.p.split(',');['t','ago','h','p'].forEach((k,i)=>$(k).value=v[i]);lbl()});
+$('hint').onclick=()=>{hintOn=!hintOn;refresh()};
+$('pw').addEventListener('pointerdown',e=>{e.stopPropagation();powered=!powered;if(!t0)t0=Date.now();update()});
+$('auto').onclick=()=>{powered=true;ORDER.forEach(k=>W[k]=EXP[k][0]);assisted=true;if(!t0)t0=Date.now();sel=null;update()};
+$('clr').onclick=()=>{powered=false;W={};sel=null;mistakes=0;t0=t1=null;finished=false;assisted=false;mm=null;hintOn=false;update()};
+update();
+</script>
+</body>
+</html>
